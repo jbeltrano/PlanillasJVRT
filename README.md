@@ -7,143 +7,81 @@ Este es un proyecto enfocado en la generacion de qr para los extractos o planill
 |--------|----------|
 | Juan David Beltran Orjuela | juanpdnejoh@gmail.com |
 
+# Base de datos local
 
-# Despliegue
+Por ahora el repositorio incluye únicamente la infraestructura para levantar PostgreSQL 16
+en Docker. La aplicación todavía no tiene un compose propio en `Project/`.
 
-## Despliegue local
-Para desplegar el sistema localmente, es necesario tener python instalado, se recomienda tener la imagen de la base de datos en un contenedor de docker
+## Requisitos
 
+- Docker Engine con Docker Compose v2 (`docker compose`).
 
-## Despliegue docker
+## Configuración inicial
 
-El proyecto incluye un `docker-compose.yml` con dos servicios: `db` (PostgreSQL 16) y
-`web` (Django servido con gunicorn). Antes de levantar el stack, copia `.env.example`
-a `.env` y ajusta las credenciales y el `DJANGO_SECRET_KEY`.
-
-```bash
-docker compose up -d --build      # construye y levanta todo
-docker compose ps                 # estado de los contenedores
-docker compose logs -f web        # logs de Django/gunicorn
-docker compose down               # detiene los contenedores (conserva la base de datos)
-docker compose down -v            # detiene y borra también el volumen de PostgreSQL
-```
-
-La aplicación queda disponible en <http://localhost:8000/cuentas/login/> (o el puerto indicado
-en `WEB_PORT`). Al arrancar, el contenedor `web` aplica las migraciones, crea el administrador
-inicial si no existe y recolecta los archivos estáticos automáticamente.
-
-### Rebuilds rápidos
-
-El `Dockerfile` está pensado para que los cambios de código no reinstalen dependencias:
-
-- `requirements.txt` se copia en una capa aparte, así que editar archivos `.py` solo
-  invalida la última capa (`COPY` del código): el rebuild tarda unos segundos.
-- Las dependencias se instalan con cache de pip de BuildKit, por lo que cambiar
-  `requirements.txt` tampoco vuelve a descargar los paquetes ya cacheados.
-- `.dockerignore` excluye `venv/`, `__pycache__/` y `.git/` para que el contexto de
-  build sea pequeño.
-
-Si se modifica el código, basta con:
+Copia el archivo de ejemplo y, si lo necesitas, ajusta los valores:
 
 ```bash
-docker compose up -d --build
+cp .env.example .env
 ```
 
-Gunicorn no recarga código en caliente; el contenedor se recrea con la nueva imagen.
-Para desarrollo con recarga automática se puede ejecutar `runserver` con el código
-montado como volumen.
+| Variable | Descripción | Valor de ejemplo |
+|----------|-------------|------------------|
+| `POSTGRES_DB` | Nombre de la base de datos | `planillas_jvrt` |
+| `POSTGRES_USER` | Usuario de PostgreSQL | `planillas_jvrt` |
+| `POSTGRES_PASSWORD` | Contraseña del usuario | `cambia_esta_clave_local` |
+| `POSTGRES_HOST_PORT` | Puerto publicado en `127.0.0.1` | `5432` |
 
-## Probar desde internet (Cloudflare Tunnel)
+El archivo `.env` está ignorado por Git. Las credenciales de ejemplo son solo para
+desarrollo local y nunca deben reutilizarse en producción.
 
-El compose incluye dos servicios de túnel desactivados por defecto mediante
-`profiles`, así que `docker compose up -d --build` no expone nada a internet.
-
-### Túnel rápido (pruebas puntuales, sin cuenta)
+## Levantar la base de datos
 
 ```bash
-docker compose --profile tunnel-quick up -d
-docker compose logs -f tunnel-quick   # la URL https://<algo>.trycloudflare.com aparece aquí
+docker compose up -d      # descarga la imagen si es necesario y arranca PostgreSQL
+docker compose ps         # debe mostrar el servicio db como healthy
+docker compose logs -f db # logs del contenedor
 ```
 
-La URL es aleatoria y cambia cada vez que se reinicia el contenedor. Para cerrarlo:
+El puerto queda escuchando únicamente en `127.0.0.1`. Para conectarte desde el host:
 
 ```bash
-docker compose stop tunnel-quick
+psql "postgresql://planillas_jvrt:cambia_esta_clave_local@localhost:5432/planillas_jvrt"
 ```
 
-`.env` ya incluye `.trycloudflare.com` en `DJANGO_ALLOWED_HOSTS` y
-`https://*.trycloudflare.com` en `DJANGO_CSRF_TRUSTED_ORIGINS`, por lo que el túnel
-rápido funciona sin tocar configuración. (En `ALLOWED_HOSTS` el comodín de subdominios
-se escribe con punto inicial: `.trycloudflare.com`.)
-
-> El túnel rápido expone la página de inicio de sesión a internet. Úsalo en sesiones
-> cortas y no lo dejes corriendo de forma permanente. Usa una contraseña de administrador fuerte.
-
-> **Si el túnel no conecta** y en los logs aparecen errores como
-> `Failed to dial a quic connection`, `HTTP/2 connection is blocked` o
-> `TLS handshake with edge error`, la red está bloqueando la salida hacia el edge de
-> Cloudflare (TCP y UDP **7844**). Hay que permitir ese puerto en firewall/router, usar
-> otra red (por ejemplo, un hotspot móvil) o recurrir a un túnel que salga por 443.
-
-### Túnel con nombre (cuando exista dominio propio)
-
-1. Añade el dominio a Cloudflare y crea un túnel en
-   **Zero Trust → Networks → Tunnels**.
-2. Configura el hostname público, por ejemplo `dev.tudominio.com` → `http://web:8000`.
-3. Copia el token en `.env`:
-
-   ```env
-   CLOUDFLARE_TUNNEL_TOKEN=eyJ...
-   DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,web,dev.tudominio.com
-   DJANGO_CSRF_TRUSTED_ORIGINS=https://dev.tudominio.com
-   ```
-
-4. Aplica los cambios y arranca el túnel:
-
-   ```bash
-   docker compose up -d --build
-   docker compose --profile tunnel up -d
-   ```
-
-Opcionalmente se puede añadir una política de **Cloudflare Access** (por ejemplo,
-OTP por correo) para que solo los invitados puedan entrar al entorno de pruebas.
-
-## Usuarios y administrador
-
-El módulo `usuarios` reemplaza la autenticación por defecto de Django. La tabla `usuario`
-sigue el diseño de `db/init_script.sql`: `nombre`, `contraseña` y `tipo_usuario`
-(`administrador` o `usuario`). No hay panel de Django; la gestión se hace en la aplicación.
-
-### Administrador inicial
-
-Al arrancar, `entrypoint.sh` ejecuta `python manage.py crear_admin_inicial`, que toma estas
-variables del `.env`:
-
-```env
-DJANGO_ADMIN_USERNAME=admin
-DJANGO_ADMIN_PASSWORD=cambia_esta_clave_por_una_segura
-```
-
-- Si el usuario ya existe, el comando **no lo modifica**; así no se revierte una contraseña
-  cambiada desde la aplicación.
-- `DJANGO_ADMIN_PASSWORD` es obligatoria la primera vez. Sin ella (o si no cumple los
-  validadores de contraseña) el contenedor no arranca.
-
-### Rutas
-
-| Ruta | Descripción | Acceso |
-|------|-------------|--------|
-| `/cuentas/login/` | Inicio de sesión | Público |
-| `/cuentas/logout/` | Cerrar sesión | Autenticado |
-| `/cuentas/password/` | Cambiar la contraseña propia | Autenticado |
-| `/panel/` | Panel de administración | Administrador |
-| `/panel/usuarios/` | Listado de usuarios | Administrador |
-| `/panel/usuarios/nuevo/` | Crear cuenta de usuario | Administrador |
-
-Los usuarios sin rol de administrador que intenten entrar al panel reciben `403`.
-
-### Pruebas
+También puedes abrir `psql` dentro del contenedor sin depender de `psql` instalado en el host:
 
 ```bash
-docker compose exec web python manage.py test usuarios
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+La base arranca vacía: `db/init_script.sql` no se ejecuta automáticamente porque todavía
+no es compatible con PostgreSQL (usa tipos y restricciones que PostgreSQL no acepta).
+Su adaptación y los datos de prueba quedan como una tarea separada.
+
+## Detener y reiniciar datos
+
+```bash
+docker compose down      # detiene el contenedor y conserva los datos
+docker compose up -d     # vuelve a arrancar con los datos anteriores
+docker compose down -v   # detiene el contenedor y borra el volumen de PostgreSQL
+docker compose up -d     # recrea una base vacía desde cero
+```
+
+`down -v` elimina toda la información almacenada. Ten en cuenta que PostgreSQL solo aplica
+las variables de `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` al crear un volumen
+nuevo; si las cambias después, deberás recrear el volumen con `down -v`.
+
+## Integración futura con `Project/`
+
+La red de Docker se llama `planillas-jvrt-net` y el servicio responde en esa red con el
+alias `planillas-db`. Cuando se cree el compose de la aplicación:
+
+- `Project/compose.yaml` solo levantará los servicios de la aplicación, sin otro PostgreSQL.
+- La aplicación se conectará a `planillas-jvrt-net` como red externa.
+- Dentro de Docker usará el host `planillas-db` y el puerto interno `5432`.
+- Las credenciales se compartirán desde el `.env` de la raíz.
+- Una aplicación ejecutada directamente en el host usará `localhost` y el valor de
+  `POSTGRES_HOST_PORT`.
+
+Así se puede detener o reconstruir la aplicación sin afectar la base de datos, y un
+`docker compose down -v` ejecutado en `Project/` no borrará el volumen de PostgreSQL.
