@@ -1,0 +1,56 @@
+"Extracto": {
+  vehiculo:{
+    "placa": "text",
+    "modelo": "text",
+    "marca": "text",
+    "clase": "text",
+    "Numero interno": "number",
+    "Tarjeta de operacion": "number",
+  },
+  empresa:{
+    "nit":"text number",
+    "nombre": "text",
+    "telefono": "text",
+    "direccion": "text",
+  },
+  "contrato": "number",
+  contratante:{
+    "tipo de identificacion": "text",
+    "id": "number",
+    "nombre": "text",
+    "telefono": "text",
+    "direccion": "text",
+  },
+  "objeto de contrato": "text",
+  "recorrido": "text",
+  convenio:{
+    "nit": "text number",
+    "nombre": "text",
+  },
+  conductores:[
+    {
+      "id": "text",
+      "nombre": "text",
+      "vigencia": "date",
+    },
+    {
+      "id": "text",
+      "nombre": "text",
+      "vigencia": "date",
+    },
+    {
+      "id": "text",
+      "nombre": "text",
+      "vigencia": "date",
+    },
+  ],
+  "fecha de inicio": "date",
+  "fecha de finalizacion": "date",
+  responsable:{
+    "tipo de identificacion": "text",
+    "id": "number",
+    "nombre": "text",
+    "telefono": "text",
+    "direccion": "text",
+  }
+}

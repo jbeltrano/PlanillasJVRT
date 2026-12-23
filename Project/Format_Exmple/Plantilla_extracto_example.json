@@ -1,0 +1,51 @@
+"Extracto": {
+  vehiculo:{
+    "placa": "TTR274",
+    "modelo": "2013",
+    "marca": "Mercedez Benz",
+    "clase": "Bus",
+    "Numero interno": "2047",
+    "Tarjeta de operacion": "654438",
+  },
+  empresa:{
+    "nit":"830085825",
+    "nombre": "Lineas Javarturs del Llano S.A.S.",
+    "telefono": "3144341010",
+    "direccion": "Carrera 34A # 10b - 60",
+  },
+  "contrato": "1877",
+  contratante:{
+    "tipo de identificacion": "NIT",
+    "id": "901678116",
+    "nombre": "Transportes y Soluciones Job s.a.s.",
+    "telefono": "3132850641",
+    "direccion": "Carrera 29B # 17 - 21",
+  },
+  "objeto de contrato": "Transporte para grupo especifico de usuarios",
+  "recorrido": "Acacias (Meta) - Bogota (Cundinamarca)",
+  convenio:{
+    "nit": "901678116",
+    "nombre": "Globaltour s.a.s.",
+  },
+  conductores:[
+    {
+      "id": "80391.277",
+      "nombre": "Javier Orlando Beltran Rodriguez",
+      "vigencia": "10/12/2028",
+    },
+    {
+      "id": "1068973847",
+      "nombre": "David Leonardo Beltran Rodriguez",
+      "vigencia": "30/01/2026",
+    },
+  ],
+  "fecha de inicio": "10/12/2026",
+  "fecha de finalizacion": "31/12/2026",
+  responsable:{
+    "tipo de identificacion": "C.C.",
+    "id": "1068972260",
+    "nombre": "Juan David Beltran Orjuela",
+    "telefono": "3112342881",
+    "direccion": "Carrera 29b # 17 - 21",
+  }
+}

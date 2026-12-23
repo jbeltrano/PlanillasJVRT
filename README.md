@@ -71,6 +71,43 @@ docker compose up -d     # recrea una base vacía desde cero
 las variables de `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD` al crear un volumen
 nuevo; si las cambias después, deberás recrear el volumen con `down -v`.
 
+## Configuración de la aplicación Django (`Project/`)
+
+La aplicación Django usa su propio archivo `Project/.env`, independiente del `.env` de la
+raíz que utiliza Docker para PostgreSQL.
+
+```bash
+cp Project/.env.example Project/.env
+```
+
+Ajusta en `Project/.env` los valores `DB_*` para que coincidan con los del PostgreSQL
+levantado (los mismos de `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y
+`POSTGRES_HOST_PORT` del `.env` raíz).
+
+| Variable | Descripción | Valor de ejemplo |
+|----------|-------------|------------------|
+| `DEBUG` | Modo de depuración de Django | `True` |
+| `SECRET_KEY` | Clave secreta de Django | `cambia_esta_clave` |
+| `ALLOWED_HOSTS` | Hosts permitidos, separados por coma | `localhost,127.0.0.1` |
+| `DB_NAME` | Nombre de la base de datos | `planillas_jvrt` |
+| `DB_USER` | Usuario de PostgreSQL | `root` |
+| `DB_PASSWORD` | Contraseña del usuario | `cambia_esta_clave` |
+| `DB_HOST` | Host de PostgreSQL | `localhost` |
+| `DB_PORT` | Puerto de PostgreSQL | `5432` |
+
+`Project/.env` está ignorado por Git. Si Django se ejecuta en el host, `DB_HOST` debe ser
+`localhost` y `DB_PORT` el puerto publicado por Docker. Si más adelante la aplicación corre
+en un contenedor conectado a `planillas-jvrt-net`, usa `DB_HOST=planillas-db` y
+`DB_PORT=5432`.
+
+Instala las dependencias en el entorno virtual de `Project/` y verifica la conexión:
+
+```bash
+Project/venv/bin/pip install -r Project/requirements.txt
+cd Project/planillasJVRT
+../venv/bin/python manage.py check
+```
+
 ## Integración futura con `Project/`
 
 La red de Docker se llama `planillas-jvrt-net` y el servicio responde en esa red con el
