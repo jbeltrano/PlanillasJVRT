@@ -54,9 +54,39 @@ También puedes abrir `psql` dentro del contenedor sin depender de `psql` instal
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-La base arranca vacía: `db/init_script.sql` no se ejecuta automáticamente porque todavía
-no es compatible con PostgreSQL (usa tipos y restricciones que PostgreSQL no acepta).
-Su adaptación y los datos de prueba quedan como una tarea separada.
+La base arranca vacía. El esquema y los datos de prueba se cargan manualmente con el
+script `db/init_script.sql` (ver la siguiente sección).
+
+## Cargar el esquema y los datos de prueba
+
+Con el servicio `db` levantado y en estado `healthy`, ejecuta desde la raíz del
+repositorio:
+
+```bash
+docker compose exec -T db \
+  sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < db/init_script.sql
+```
+
+El script es **destructivo** (elimina y vuelve a crear las tablas) y está pensado
+únicamente para desarrollo local. Crea el esquema completo e inserta dos usuarios de
+prueba con sus contraseñas almacenadas como hash compatible con Django:
+
+| Usuario | Contraseña | Rol |
+|---------|------------|-----|
+| `admin` | `Admin#2026` | `administrador` |
+| `usuario` | `Usuario#2026` | `usuario` |
+
+Para comprobar que los usuarios quedaron cargados:
+
+```bash
+docker compose exec -T db \
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT nombre, tipo_usuario, is_active FROM usuario ORDER BY nombre;"'
+```
+
+Si quieres partir de una base completamente limpia y volver a cargar el script,
+ejecuta `docker compose down -v`, levanta de nuevo el contenedor y repite los pasos
+anteriores.
 
 ## Detener y reiniciar datos
 
